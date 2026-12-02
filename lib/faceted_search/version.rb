@@ -1,3 +1,3 @@
 module FacetedSearch
-  VERSION = '3.6.4'
+  VERSION = '4.0.0.beta1'
 end

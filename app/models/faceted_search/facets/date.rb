@@ -7,7 +7,8 @@ module FacetedSearch
           @options[:source]
         else
           results = params_array.blank? ? facets.results : facets.results_except(param_name)
-          results.send(:all).pluck(name).compact.map(&:year).uniq.sort
+          # DISTINCT on the plucked column only, years are sorted below
+          results.reorder(nil).distinct.pluck(name).compact.map(&:year).uniq.sort
         end
       end
     end
