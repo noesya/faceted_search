@@ -2,6 +2,14 @@ module FacetedSearch
   class Facets
     attr_reader :list, :params, :model
 
+    # Facets filter with semi-joins (WHERE id IN (subquery)), so results are not
+    # multiplied and do not need a DISTINCT.
+    # Set to true to get the DISTINCT back, for instance if a custom facet
+    # still adds a JOIN that multiplies the rows.
+    # Can be set globally (FacetedSearch::Facets.distinct_results = true)
+    # or for one facets class (Item::Facets.distinct_results = true).
+    class_attribute :distinct_results, instance_writer: false, default: false
+
     def initialize(params)
       if params.is_a? ActionController::Parameters
         @params = params.to_unsafe_hash
@@ -45,7 +53,8 @@ module FacetedSearch
         next if facet_param_names.include?(facet.param_name) || facet.ignore_scope?
         scope = facet.add_scope(scope)
       end
-      scope.distinct
+      distinct_results ? scope.distinct
+                       : scope.all
     end
 
     def model_table_name

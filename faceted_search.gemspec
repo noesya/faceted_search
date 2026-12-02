@@ -14,7 +14,7 @@ Gem::Specification.new do |spec|
   spec.description = "All you need to create a faceted search, as simple as possible"
   spec.license     = "MIT"
 
-  spec.files = Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]
+  spec.files = Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md", "CHANGELOG.md", "UPGRADING.md"]
 
   spec.add_dependency 'rails', '>= 5.2.0'
   spec.add_dependency 'font-awesome-sass'

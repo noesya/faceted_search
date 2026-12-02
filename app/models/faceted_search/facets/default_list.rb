@@ -15,23 +15,26 @@ module FacetedSearch
 
     # Adds a scope corresponding to this facet
     # to the scope sent as an argument
-    # and return the modified scope
+    # and return the modified scope.
+    # habtm facets use a semi-join (WHERE id IN (subquery)) instead of a JOIN:
+    # rows are not multiplied, so no DISTINCT is needed, and several facets
+    # on the same association can be combined without table aliases.
     def add_scope(scope)
       return scope if params_array.blank?
-      habtm?  ? scope.joins(name).where(name => { find_by => params_array })
+      habtm?  ? scope.where(primary_key_of(scope) => ids_matching_params(scope))
               : scope.where(name => params_array)
     end
 
-    # Show all values that have corresponding results with the current params.
-    # This is a regular SQL inner join.
+    # Show all values that have corresponding results with the current params,
+    # and the selected values.
+    # This is a semi-join (WHERE id IN (subquery)), without DISTINCT.
+    # The relation is loaded once: any?, each and length do not run other queries.
     def values
       @values ||= begin
-        joined_table = facets.model_table_name.to_sym
-        results = params_array.blank? ? facets.results : facets.results_except(param_name)
-        # Ordering can mess up the next query, so we remove it
-        results = results.reorder(nil)
-        values = source.all.joins(joined_table)
-        values.where(joined_table => { id: results }).or(values.where(id: params_array)).distinct
+        values = source.all
+        with_results = values_with_results(values)
+        with_results = with_results.or(values.where(find_by => params_array)) if params_array.present?
+        with_results.load
       end
     end
 
@@ -55,6 +58,51 @@ module FacetedSearch
 
     def habtm?
       @options[:habtm]
+    end
+
+    # Results to use for the values: the results without this facet
+    def results_for_values
+      params_array.blank? ? facets.results : facets.results_except(param_name)
+    end
+
+    # Ids of the model matching this facet's params
+    # SELECT items.id FROM items INNER JOIN items_kinds ... INNER JOIN kinds ... WHERE kinds.id IN (...)
+    def ids_matching_params(scope)
+      model = scope.all.klass
+      model.unscoped
+           .joins(name)
+           .where(name => { find_by => params_array })
+           .select(model.arel_table[model.primary_key])
+    end
+
+    # Values (from the source) having results, with a semi-join
+    def values_with_results(values)
+      results = results_for_values.all
+      model = results.klass
+      # Ordering and custom selects can mess up the subquery, so we remove them
+      results = results.unscope(:order, :select)
+      reflection = model.reflect_on_association(name)
+      if reflection&.belongs_to? && !reflection.polymorphic?
+        # WHERE styles.id IN (SELECT items.style_id FROM items WHERE ...)
+        # No join at all
+        values.where(reflection.association_primary_key => results.select(model.arel_table[reflection.foreign_key]))
+      else
+        # WHERE kinds.id IN (
+        #   SELECT kinds.id FROM kinds INNER JOIN items_kinds ... INNER JOIN items ...
+        #   WHERE items.id IN (SELECT items.id FROM items WHERE ...)
+        # )
+        source_model = values.klass
+        joined_table = facets.model_table_name.to_sym
+        ids = source_model.unscoped
+                          .joins(joined_table)
+                          .where(joined_table => { model.primary_key => results.select(model.arel_table[model.primary_key]) })
+                          .select(source_model.arel_table[source_model.primary_key])
+        values.where(source_model.primary_key => ids)
+      end
+    end
+
+    def primary_key_of(scope)
+      scope.all.klass.primary_key
     end
   end
 end

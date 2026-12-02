@@ -30,7 +30,9 @@ module FacetedSearch
 
     def values
       @values ||= begin
-        values = (source.pluck(field).uniq.reject(&:blank?) | params_array.compact).sort
+        # DISTINCT on the plucked column only, values are sorted below
+        plucked = source.reorder(nil).distinct.pluck(field)
+        values = (plucked.reject(&:blank?) | params_array.compact).sort
         order == :asc ? values : values.reverse
       end
     end

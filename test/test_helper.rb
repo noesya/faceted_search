@@ -13,9 +13,13 @@ require "rails/test_unit/reporter"
 Rails::TestUnitReporter.executable = 'bin/test'
 
 # Load fixtures from the engine
-if ActiveSupport::TestCase.respond_to?(:fixture_path=)
-  ActiveSupport::TestCase.fixture_path = File.expand_path("fixtures", __dir__)
-  ActionDispatch::IntegrationTest.fixture_path = ActiveSupport::TestCase.fixture_path
-  ActiveSupport::TestCase.file_fixture_path = ActiveSupport::TestCase.fixture_path + "/files"
-  ActiveSupport::TestCase.fixtures :all
+fixtures_dir = File.expand_path("fixtures", __dir__)
+if ActiveSupport::TestCase.respond_to?(:fixture_paths=)
+  ActiveSupport::TestCase.fixture_paths = [fixtures_dir]
+  ActionDispatch::IntegrationTest.fixture_paths = ActiveSupport::TestCase.fixture_paths
+else
+  ActiveSupport::TestCase.fixture_path = fixtures_dir
+  ActionDispatch::IntegrationTest.fixture_path = fixtures_dir
 end
+ActiveSupport::TestCase.file_fixture_path = File.join(fixtures_dir, "files")
+ActiveSupport::TestCase.fixtures :all

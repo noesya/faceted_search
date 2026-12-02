@@ -13,3 +13,15 @@ gemspec
 
 # To use a debugger
 # gem 'byebug', group: [:development, :test]
+
+# Rails 8.0 test runner is not compatible with Minitest 6
+gem 'minitest', '< 6', group: :test
+
+# Removed from Ruby default gems in 4.1, still required by Rails 8.0
+gem 'tsort'
+
+# Assets of the dummy app (test/dummy), to try the facets in a browser
+group :development do
+  gem 'sprockets-rails'
+  gem 'dartsass-sprockets'
+end
