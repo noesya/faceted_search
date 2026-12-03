@@ -10,6 +10,35 @@ module FacetedSearch
     # or for one facets class (Item::Facets.distinct_results = true).
     class_attribute :distinct_results, instance_writer: false, default: false
 
+    # Maximum number of values selected at once, all facets together
+    # (text facets are not counted).
+    # Beyond that, the combination makes no sense for a human: robots follow the
+    # links of the facets and crawl every combination, each running several queries.
+    # When it is reached, the partials do not link to more values (selected values
+    # can still be unselected).
+    # Can be set globally (FacetedSearch::Facets.max_selected_values = 5)
+    # or for one facets class (Item::Facets.max_selected_values = 20).
+    # Set to nil to remove the limit.
+    class_attribute :max_selected_values, instance_writer: false, default: 10
+
+    # Number of values in raw facets params, without building the facets,
+    # for instance in a Rack::Attack blocklist.
+    # Values are separated by commas: give the params of the text facets in except,
+    # a search with commas is not a list.
+    def self.selected_values_count(params, except: [])
+      return 0 unless params.respond_to?(:each_pair)
+      except = except.map(&:to_s)
+      params.each_pair.sum do |name, value|
+        next 0 if name.to_s.in?(except)
+        value.to_s.split(',').count(&:present?)
+      end
+    end
+
+    def self.too_many_selected_values?(params, except: [])
+      max_selected_values.present? &&
+        selected_values_count(params, except: except) > max_selected_values
+    end
+
     def initialize(params)
       if params.is_a? ActionController::Parameters
         @params = params.to_unsafe_hash
@@ -55,6 +84,21 @@ module FacetedSearch
       end
       distinct_results ? scope.distinct
                        : scope.all
+    end
+
+    # Number of values selected in all the facets (text facets are not counted)
+    def selected_values_count
+      list.sum(&:selected_values_count)
+    end
+
+    def can_select_more?
+      max_selected_values.nil? || selected_values_count < max_selected_values
+    end
+
+    # Requests beyond the limit do not come from the links of the partials:
+    # the application can refuse them (head :bad_request).
+    def too_many_selected_values?
+      max_selected_values.present? && selected_values_count > max_selected_values
     end
 
     def model_table_name

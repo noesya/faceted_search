@@ -37,6 +37,11 @@ module FacetedSearch
       @options[:param_name] || name
     end
 
+    # Counted in FacetedSearch::Facets.max_selected_values
+    def selected_values_count
+      params.present? ? 1 : 0
+    end
+
     def kind
       self.class.to_s
     end

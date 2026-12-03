@@ -1,4 +1,7 @@
-<% if searchable %>
+<% selectable = local_assigns.fetch(:selectable, true) %>
+<% if !selectable %>
+  <span class="faceted__unselectable text-muted"><%= display_value %></span>
+<% elsif searchable %>
   <%= link_to display_value, path %>
 <% else %>
   <%= link_to display_value, path, rel: 'nofollow' %>

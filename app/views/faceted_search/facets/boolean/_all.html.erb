@@ -9,6 +9,7 @@ path = facet.facets.path_for(facet, target) + anchor
     <input  type="checkbox"
             onclick="window.location.href='<%= path %>'"
             <%= 'checked' if facet.selected? %>
+            <%= 'disabled' unless facet.selectable? %>
           />
     <%= facet.title %>
   </label>
