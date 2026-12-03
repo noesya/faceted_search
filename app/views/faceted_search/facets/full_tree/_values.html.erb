@@ -5,7 +5,8 @@
     <%= render 'faceted_search/link',
                 display_value: facet.display_method.call(value),
                 path: facet.facets.path_for(facet, identifier) + anchor,
-                searchable: facet.searchable %>
+                searchable: facet.searchable,
+                selectable: facet.value_selectable?(identifier) %>
     <% child_values = facet.values_with_parent(value.id) %>
     <% if child_values.any? %>
       <ol class="dd-list">

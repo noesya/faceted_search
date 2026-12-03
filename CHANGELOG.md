@@ -1,5 +1,26 @@
 # Changelog
 
+## 4.1.0
+
+Limit of selected values, against robots crawling every combination of filters.
+
+- At most 10 values can be selected at once, all facets together (text facets are not counted). At the limit, the partials do not link to other values anymore (they are displayed as text, checkboxes are disabled), and selected values can still be unselected.
+- Change the limit globally or for one facets class, remove it with `nil` (in an initializer):
+
+        FacetedSearch::Facets.max_selected_values = 20
+        Item::Facets.max_selected_values = 5
+        FacetedSearch::Facets.max_selected_values = nil
+
+- `too_many_selected_values?` refuses the requests beyond the limit: on the facets in a controller (`head :bad_request`), or on the class with raw params in a Rack::Attack blocklist (`Item::Facets.too_many_selected_values?(params, except: [:search])`). `selected_values_count` and `can_select_more?` are available too.
+- In overridden partials, use `facet.value_selectable?(value)` (lists) or `facet.selectable?` (booleans), and pass `selectable:` to the `faceted_search/link` partial.
+
+See "Limit of selected values" in the README.
+
+### Upgrading from 4.0
+
+- 10 values was not a limit before: if your users need more, raise it or remove it.
+- If you overrode the partials of the gem, they still link to every value: use `value_selectable?` to get the same behavior.
+
 ## 4.0.0
 
 Facets are much cheaper for the database: no more `JOIN` + `DISTINCT`, only semi-joins (`WHERE id IN (subquery)`).

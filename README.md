@@ -240,6 +240,36 @@ Links are `rel="nofollow"` (unless the facet is `searchable`), but it is not eno
           request.ip if request.query_string.include?('facets')
         end
 
+- Limit the number of selected values (see below), and block the requests beyond the limit.
+
+### Limit of selected values
+
+A human rarely selects more than a few values, robots crawl combinations of dozens.
+By default, 10 values can be selected at once, all facets together (text facets are not counted).
+When the limit is reached, the partials do not link to other values anymore (they are displayed as text, checkboxes are disabled), and selected values can still be unselected.
+
+Change the limit, or remove it with `nil`, globally (in an initializer) or for one facets class:
+
+    FacetedSearch::Facets.max_selected_values = 5
+    Item::Facets.max_selected_values = 20
+    FacetedSearch::Facets.max_selected_values = nil
+
+Requests beyond the limit do not come from the links of the partials. Refuse them in the controller:
+
+    @facets = Item::Facets.new params[:facets]
+    return head :bad_request if @facets.too_many_selected_values?
+
+Or earlier, without building the facets nor reaching Rails, with Rack::Attack.
+Values are counted in the raw params, so give the params of the text facets in `except` (a search with commas is not a list):
+
+    Rack::Attack.blocklist('facets/too many values') do |request|
+      next false unless request.query_string.include?('facets')
+      facets = Rack::Utils.parse_nested_query(request.query_string)['facets'] rescue nil
+      Item::Facets.too_many_selected_values?(facets, except: [:title])
+    end
+
+In your own partials, use `facet.value_selectable?(value)` (lists) or `facet.selectable?` (booleans), `facets.can_select_more?` and `facets.selected_values_count`.
+
 ## Upgrading to 4.0
 
 If you only use the facets of the gem, the results do not change.
@@ -310,6 +340,7 @@ The tests use the fixtures of `test/fixtures` and the models of the dummy app (`
 - `test/faceted_search_test.rb`: results of the main combinations of filters
 - `test/semi_joins_test.rb`: habtm facets combined, OR inside a facet, values of the facets, `COUNT` without `DISTINCT`, queries run by the partials
 - `test/facets_behavior_test.rb`: `find_by`, custom sources and facets, options, paths, trees
+- `test/max_selected_values_test.rb`: limit of selected values, count, partials at the limit
 
 ### Trying the dummy app
 

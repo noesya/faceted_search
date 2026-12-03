@@ -42,6 +42,16 @@ module FacetedSearch
       value.to_s.in? params_array
     end
 
+    def selected_values_count
+      params_array.count(&:present?)
+    end
+
+    # A selected value can always be unselected,
+    # other values only while the limit of selected values is not reached
+    def value_selectable?(value)
+      value_selected?(value) || facets.can_select_more?
+    end
+
     def path_for(value)
       value = value.to_s
       custom_params = params_array.dup

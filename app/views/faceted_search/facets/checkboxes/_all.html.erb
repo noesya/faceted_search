@@ -9,16 +9,19 @@
         name = facet.display_method.call(value)
         path = facet.facets.path_for(facet, identifier) + anchor
         selected = facet.value_selected?(identifier)
+        selectable = facet.value_selectable?(identifier)
         %>
         <li class="faceted__facet__checkboxes__value<%= '--selected' if selected %>">
           <input  type="checkbox"
                   onclick="window.location.href='<%= path %>'"
                   <%= 'checked' if selected %>
+                  <%= 'disabled' unless selectable %>
                   />
           <%= render 'faceted_search/link',
                       display_value: name,
                       path: path,
-                      searchable: facet.searchable %>
+                      searchable: facet.searchable,
+                      selectable: selectable %>
         </li>
       <% end %>
     </ul>
