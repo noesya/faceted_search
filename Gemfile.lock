@@ -153,8 +153,10 @@ GEM
     net-smtp (0.5.2)
       net-protocol
     nio4r (2.7.5)
-    nokogiri (1.18.10)
+    nokogiri (1.19.5)
       mini_portile2 (~> 2.8.2)
+      racc (~> 1.4)
+    nokogiri (1.19.5-arm64-darwin)
       racc (~> 1.4)
     pg (1.5.9)
     popper_js (2.11.8)
